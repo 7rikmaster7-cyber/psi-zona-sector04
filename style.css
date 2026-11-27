@@ -1,0 +1,825 @@
+/* Psy-Zone v2: Sector-04 — Unified Painted Dieselpunk Industrial HUD (Brushed Steel & Rivets!) */
+@font-face {
+  font-family: 'Oswald';
+  src: local('Oswald'), local('Impact'), local('Arial Narrow');
+}
+
+:root {
+  --bezel: url('vendor/console/bezel.png');
+  --panel: url('vendor/ui/skin/panel.webp');
+  --graphite: url('vendor/ui/skin/graphite.webp');
+  --plate: url('vendor/overhead/nameplate.webp');
+  --teal-key: url('vendor/overhead/teal-key.webp');
+  --bronze-key: url('vendor/overhead/bronze-key.webp');
+  --oxblood-key: url('vendor/console/key-oxblood.png');
+  --petrol-key: url('vendor/console/key-petrol.png');
+  --scope: url('vendor/console/scope.png');
+  --socket: url('vendor/console/socket.png');
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #070a0d;
+  color: #e9e2d0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+#gameWrap {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #070a0d;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: none;
+}
+
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Shared Brushed Cast-Iron Riveted Panel Surface (visible metallic texture grain, ZERO flat color!) */
+.vitals-box,
+.mission-pill,
+.ammo-box,
+.boss-bar,
+.radio-line,
+.title-card {
+  border: 6px solid transparent;
+  border-image: var(--bezel) 40 60 / 8px 12px stretch;
+  background: linear-gradient(180deg, rgba(16, 24, 28, 0.28), rgba(8, 12, 16, 0.44)),
+    var(--panel) center/100% 100% no-repeat;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.80);
+}
+
+/* Unified High-Contrast Dark Gunmetal & Brass Keycap (<kbd>) across ALL controls */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  background: linear-gradient(180deg, #28333a 0%, #151c21 55%, #0e1317 100%);
+  border: 1.5px solid #a88d58;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.22), 0 2px 4px rgba(0, 0, 0, 0.78);
+  color: #fff5d6;
+  font: 700 11px/1 'Consolas', monospace;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Top-Left Vitals & Objective */
+.hud-tl {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vitals-box {
+  width: 252px;
+  padding: 9px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 23px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-ico {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: brightness(1.12) drop-shadow(0 1px 2px #000);
+}
+.stat-ico.psi-ico {
+  filter: brightness(1.38) contrast(1.12) drop-shadow(0 0 6px rgba(196, 108, 255, 0.72));
+}
+
+.stat-row b {
+  text-align: right;
+  font: 700 12.5px/1 'Consolas', monospace;
+  color: #f6ecd4;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Segmented Illuminated Industrial Gauge Bars */
+.bar-track,
+.boss-track {
+  height: 13px;
+  padding: 2px 3px;
+  background: linear-gradient(180deg, #05090c, #0e161c);
+  border: 1px solid rgba(192, 160, 102, 0.56);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+}
+
+.bar-fill,
+.boss-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transition: width 0.12s ease-out;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.48);
+}
+.bar-fill.hp {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0, transparent 8px, rgba(6, 9, 12, 0.78) 8px, rgba(6, 9, 12, 0.78) 10px),
+    linear-gradient(180deg, #ff8f7c, #df2d22 52%, #8e140e);
+}
+.bar-fill.armor {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0, transparent 8px, rgba(6, 9, 12, 0.78) 8px, rgba(6, 9, 12, 0.78) 10px),
+    linear-gradient(180deg, #9ceeff, #2aa6cf 52%, #135a74);
+}
+.bar-fill.mad {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0, transparent 8px, rgba(6, 9, 12, 0.78) 8px, rgba(6, 9, 12, 0.78) 10px),
+    linear-gradient(180deg, #f3c2ff, #b844f5 52%, #681c98);
+}
+
+.mission-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 268px;
+  padding: 6px 14px 6px 11px;
+  border-width: 4px;
+  border-image-width: 6px 8px;
+  font: 700 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  color: #fff3d2;
+  text-shadow: 0 1px 3px #000;
+}
+
+.mission-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 5px rgba(245, 185, 66, 0.72));
+}
+
+/* Top-Center Riveted Boss Health Bar */
+.boss-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(370px, 46vw);
+  padding: 8px 14px 10px;
+}
+
+.boss-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font: 800 13px/1 'Oswald', 'Segoe UI', sans-serif;
+  letter-spacing: 0.09em;
+  color: #ffe2a8;
+  text-shadow: 0 1px 2px #000;
+}
+.boss-head img {
+  width: 17px;
+  height: 17px;
+}
+.boss-track {
+  height: 14px;
+}
+.boss-fill {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0, transparent 10px, rgba(6, 9, 12, 0.78) 10px, rgba(6, 9, 12, 0.78) 12px),
+    linear-gradient(180deg, #ffc86e, #ec601e 52%, #9a260a);
+}
+
+/* Top-Right Painted Bolted CRT Scope Radar */
+.hud-tr {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.radar-scope {
+  position: relative;
+  width: 188px;
+  height: 132px;
+  padding: 13px 16px;
+  background: transparent var(--scope) center/100% 100% no-repeat;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.78));
+}
+
+#radarCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: transparent;
+}
+
+.kill-badge {
+  position: absolute;
+  right: 19px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  background: rgba(6, 12, 11, 0.88);
+  border: 1px solid rgba(130, 214, 172, 0.48);
+  border-radius: 3px;
+  font: 700 11.5px/1 'Consolas', monospace;
+  color: #ffe08a;
+}
+.kill-badge img {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+}
+
+.mini-toggles {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.tiny-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 56px;
+  height: 38px;
+  padding: 0 9px;
+  border: 4px solid transparent;
+  border-image: var(--bezel) 40 60 / 6px 8px stretch;
+  background: var(--panel) center/100% 100% no-repeat;
+  color: #b4c2be;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+  transition: filter 0.12s, transform 0.08s;
+}
+.tiny-btn img,
+.tiny-btn .torch-svg {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  opacity: 0.46;
+  color: #9baaa8;
+  filter: grayscale(0.9) brightness(0.8);
+}
+.tiny-btn.on {
+  background: var(--petrol-key) center/100% 100% no-repeat;
+  color: #e2fff8;
+}
+.tiny-btn.on .torch-svg {
+  opacity: 1;
+  color: #fff3cc;
+  filter: drop-shadow(0 0 6px rgba(255, 206, 92, 0.85));
+}
+.tiny-btn.on img.snd-ico {
+  opacity: 1;
+  filter: brightness(1.18) drop-shadow(0 0 4px rgba(103, 245, 224, 0.55));
+}
+
+/* Bottom-Left Weapon Rack & Ammo */
+.hud-bl {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.weapon-rack {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.w-slot {
+  position: relative;
+  width: 58px;
+  height: 52px;
+  padding: 4px;
+  border: 4px solid transparent;
+  border-image: var(--bezel) 40 60 / 6px 8px stretch;
+  background: var(--panel) center/100% 100% no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.86;
+  transition: transform 0.1s, opacity 0.12s, filter 0.12s;
+}
+.w-slot.owned {
+  opacity: 0.96;
+}
+.w-slot.active {
+  opacity: 1;
+  background: var(--petrol-key) center/100% 100% no-repeat;
+  filter: drop-shadow(0 0 9px rgba(94, 234, 212, 0.58));
+  transform: translateY(-2px);
+}
+.w-slot img {
+  width: 40px;
+  height: 28px;
+  object-fit: contain;
+  filter: brightness(1.75) contrast(1.14) drop-shadow(0 0 3px rgba(255, 240, 200, 0.28));
+}
+.w-slot kbd {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 3px;
+  font-size: 11px;
+}
+
+.ammo-box {
+  padding: 7px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ammo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 700 12px/1 'Segoe UI', system-ui, sans-serif;
+  color: #ebdbb4;
+  letter-spacing: 0.03em;
+}
+#reloadTag {
+  color: #fbbf24;
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+}
+
+.ammo-nums {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Consolas', monospace;
+}
+#magVal {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff6dc;
+  line-height: 1;
+}
+.ammo-nums small {
+  color: #8aa0a0;
+  font-size: 16px;
+}
+#resVal {
+  font-size: 18px;
+  font-weight: 700;
+  color: #cfe4df;
+  line-height: 1;
+}
+
+.ammo-div {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: rgba(196, 166, 108, 0.38);
+}
+
+/* Unified Petrol-Enamel Active / Dim Cooldown Equipment Chips (100% consistent contrast!) */
+.equip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  background: transparent var(--petrol-key) center/100% 100% no-repeat;
+  font: 700 12px/1 'Consolas', monospace;
+  color: #e8fff9;
+  text-shadow: 0 1px 2px #000;
+}
+.equip-chip img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  filter: brightness(1.78) contrast(1.12) drop-shadow(0 0 3px rgba(255, 230, 175, 0.42));
+}
+.equip-chip b:empty {
+  display: none;
+}
+.equip-chip.cd {
+  background: var(--panel) center/100% 100% no-repeat;
+  color: #ffd97d;
+}
+.equip-chip.cd img {
+  opacity: 0.55;
+  filter: grayscale(0.7) brightness(1.2);
+}
+.equip-chip.cd b {
+  color: #ffe28a;
+  font-weight: 800;
+}
+
+/* Radio Transmission: Docked cleanly Bottom-Right on PC */
+.radio-line {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: min(440px, 40vw);
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #e6fcf7;
+  font: 600 13px/1.35 'Segoe UI', system-ui, sans-serif;
+}
+.radio-portrait {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 7px rgba(245, 175, 58, 0.56));
+}
+
+.interact-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  background: transparent var(--bronze-key) center/100% 100% no-repeat;
+  color: #fff6dc;
+  font: 700 13.5px/1 'Segoe UI', system-ui, sans-serif;
+  text-shadow: 0 1px 3px #000;
+  filter: drop-shadow(0 4px 14px rgba(245, 185, 66, 0.45));
+}
+
+/* Overlays (Title + Mission End) */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(6, 10, 14, 0.20), rgba(4, 7, 10, 0.60));
+  padding: 20px;
+}
+
+.title-mute {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  min-width: 46px;
+  height: 44px;
+  padding: 0;
+}
+.title-mute img {
+  width: 22px;
+  height: 22px;
+}
+
+.title-card {
+  width: min(560px, 92vw);
+  padding: 28px 34px 24px;
+  text-align: center;
+}
+
+.title-kicker {
+  font: 700 11px/1.2 'Consolas', monospace;
+  letter-spacing: 0.14em;
+  color: #e4bf78;
+  margin-bottom: 8px;
+}
+
+.title-card h1,
+.title-card h2 {
+  margin: 0;
+  font: 800 46px/1.04 'Oswald', 'Arial Narrow', sans-serif;
+  letter-spacing: 0.06em;
+  color: #fff3d6;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+}
+.title-card h1 span {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  letter-spacing: 0.22em;
+  color: #5eead4;
+}
+.title-card h2 {
+  font-size: 32px;
+}
+
+.title-sub {
+  margin: 12px auto 20px;
+  max-width: 440px;
+  font: 500 15px/1.45 'Segoe UI', system-ui, sans-serif;
+  color: #dce4e0;
+}
+
+/* Unified Riveted Bezel + Textured Weathered Oxblood Steel CTA Button */
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 224px;
+  height: 54px;
+  padding: 0 34px;
+  border: 5px solid transparent;
+  border-image: var(--bezel) 40 60 / 7px 10px stretch;
+  background-image: linear-gradient(180deg, rgba(138, 22, 18, 0.62), rgba(74, 10, 10, 0.72)),
+    var(--graphite), var(--oxblood-key);
+  background-size: 100% 100%, cover, 100% 100%;
+  background-position: center;
+  background-blend-mode: normal, overlay, normal;
+  color: #fff8e6;
+  font: 800 18px/1 'Oswald', 'Segoe UI', sans-serif;
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.92);
+  cursor: pointer;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.80));
+  transition: transform 0.1s, filter 0.12s;
+}
+.cta-btn:hover {
+  filter: brightness(1.16) drop-shadow(0 6px 22px rgba(196, 38, 32, 0.52));
+  transform: translateY(-1px);
+}
+
+/* Strict Aligned 4-Column Control Grid */
+.controls-strip {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(196, 166, 108, 0.30);
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  justify-content: center;
+  gap: 10px 18px;
+  font: 600 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  color: #ccd9d5;
+}
+.controls-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.stat-cell {
+  padding: 9px 12px;
+  background: transparent var(--plate) center/100% 100% no-repeat;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stat-cell span {
+  font: 600 10.5px/1 'Consolas', monospace;
+  color: #9fb4b0;
+}
+.stat-cell b {
+  font: 700 18px/1 'Consolas', monospace;
+  color: #fff2cc;
+}
+
+/* Touch Controls (hidden on PC mouse, active on coarse touch devices) */
+.touch-controls {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (pointer: coarse), (max-width: 900px) and (max-height: 500px) {
+  #gameCanvas {
+    cursor: default;
+  }
+  .touch-controls {
+    display: block;
+  }
+  .weapon-rack,
+  .ammo-div,
+  .equip-chip,
+  .ammo-top,
+  .tiny-btn kbd,
+  .controls-strip {
+    display: none !important;
+  }
+  .hud-tl {
+    top: max(14px, env(safe-area-inset-top));
+    left: max(30px, env(safe-area-inset-left));
+    gap: 5px;
+  }
+  .hud-tr {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(30px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  .vitals-box {
+    width: 172px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .stat-row {
+    grid-template-columns: 18px 1fr 28px;
+    gap: 5px;
+  }
+  .stat-ico {
+    width: 17px;
+    height: 17px;
+  }
+  .bar-track {
+    height: 10px;
+  }
+  .mission-pill {
+    max-width: 220px;
+    padding: 4px 20px 4px 11px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .mission-pill.hide-mobile {
+    display: none !important;
+  }
+  .radar-scope {
+    width: 128px;
+    height: 88px;
+    padding: 8px 10px;
+  }
+  .kill-badge {
+    right: 12px;
+    bottom: 10px;
+    font-size: 10px;
+  }
+  .tiny-btn {
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .tiny-btn img,
+  .tiny-btn .torch-svg {
+    width: 23px;
+    height: 23px;
+  }
+  .radio-line {
+    top: max(14px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    max-width: min(312px, 42vw);
+    font-size: 11px;
+    line-height: 1.28;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .radio-portrait {
+    width: 26px;
+    height: 26px;
+  }
+  /* Generous >=20px air gap between Joystick Socket (30..124px) and Compact Ammo Plate (146px+)! */
+  .hud-bl {
+    left: max(146px, calc(env(safe-area-inset-left) + 128px));
+    bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  }
+  .ammo-box {
+    padding: 7px 12px;
+  }
+  #magVal {
+    font-size: 21px;
+  }
+  #resVal {
+    font-size: 15px;
+  }
+  /* Painted Riveted Cast-Iron Joystick Socket with safe-area margin */
+  .stick {
+    position: absolute;
+    left: max(30px, env(safe-area-inset-left));
+    bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+    width: 94px;
+    height: 94px;
+    background: transparent var(--socket) center/100% 100% no-repeat;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .touch-actions {
+    position: absolute;
+    right: max(30px, env(safe-area-inset-right));
+    bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    pointer-events: auto;
+  }
+  /* 100% Unified Riveted Bezel Mobile Action Buttons with clear active/disabled states */
+  .t-btn {
+    position: relative;
+    min-width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 4px solid transparent;
+    border-image: var(--bezel) 40 60 / 6px 8px stretch;
+    background: var(--panel) center/100% 100% no-repeat;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.78));
+  }
+  .t-btn img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    filter: brightness(1.42) contrast(1.12);
+  }
+  .t-btn.t-swap.active {
+    background: var(--petrol-key) center/100% 100% no-repeat;
+    box-shadow: 0 0 12px rgba(94, 234, 212, 0.55);
+  }
+  .t-btn.cd {
+    opacity: 0.45;
+    filter: grayscale(0.75);
+  }
+  .t-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    min-width: 19px;
+    padding: 1px 4px;
+    background: #0a1014;
+    border: 1.5px solid #d4b26e;
+    border-radius: 3px;
+    color: #fff2be;
+    font: 700 11.5px/1.1 'Consolas', monospace;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  }
+  .t-btn.t-fire {
+    min-width: 62px;
+    height: 52px;
+    background: var(--oxblood-key) center/100% 100% no-repeat;
+  }
+  .t-btn.t-fire img {
+    width: 28px;
+    height: 28px;
+    filter: brightness(1.15) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+  }
+  .t-btn.t-use {
+    background: var(--bronze-key) center/100% 100% no-repeat;
+  }
+}

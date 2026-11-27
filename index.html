@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>ПСИ-ЗОНА · Сектор-04</title>
+    <link rel="icon" href="vendor/ui/icons/psi.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="gameWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Tactile Painted Riveted Dieselpunk HUD -->
+      <div id="hud" hidden>
+        <div class="hud-tl">
+          <div class="vitals-box">
+            <div class="stat-row" title="Корпус">
+              <img class="stat-ico" src="vendor/armory/integrity.png" alt="Корпус" />
+              <div class="bar-track"><i id="hpFill" class="bar-fill hp"></i></div>
+              <b id="hpVal">100</b>
+            </div>
+            <div class="stat-row" title="Броня">
+              <img class="stat-ico" src="vendor/overhead/armor-gauge.webp" alt="Броня" />
+              <div class="bar-track"><i id="armorFill" class="bar-fill armor"></i></div>
+              <b id="armorVal">50</b>
+            </div>
+            <div class="stat-row" title="Пси-заряд">
+              <img class="stat-ico psi-ico" src="vendor/console/psi-meter.png" alt="Пси-заряд" />
+              <div class="bar-track"><i id="madFill" class="bar-fill mad"></i></div>
+              <b id="madVal">100</b>
+            </div>
+          </div>
+          <div id="missionPill" class="mission-pill">
+            <img class="mission-ico" src="vendor/overhead/objective-arrow.webp" alt="" />
+            <span id="missionText">Цель: северный генератор</span>
+          </div>
+        </div>
+
+        <!-- Boss Health Bar (visible only inside Vault or LOS with Juggernaut) -->
+        <div id="bossBar" class="boss-bar" hidden>
+          <div class="boss-head">
+            <img src="vendor/console/foe-pin.png" alt="" />
+            <span>МЕХ-ДЖАГГЕРНАУТ</span>
+          </div>
+          <div class="boss-track"><i id="bossFill" class="boss-fill"></i></div>
+        </div>
+
+        <div class="hud-tr">
+          <div class="radar-scope">
+            <canvas id="radarCanvas" width="156" height="106"></canvas>
+            <div class="kill-badge" title="Уничтожено врагов">
+              <img src="vendor/console/foe-pin.png" alt="" />
+              <b id="killCount">0</b>
+            </div>
+          </div>
+          <div class="mini-toggles">
+            <button id="btnTorch" class="tiny-btn on" title="Фонарик [F]" aria-label="Фонарик">
+              <svg class="torch-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h9l4-3v12l-4-3H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z" fill="currentColor"/>
+                <path d="M19 8l3-1.8M19 12h3.5M19 16l3 1.8" stroke="#ffe599" stroke-width="2" stroke-linecap="round"/>
+              </svg><kbd>F</kbd>
+            </button>
+            <button id="btnMute" class="tiny-btn on" title="Звук [M]" aria-label="Звук">
+              <img id="muteIco" class="snd-ico" src="vendor/ui/icons/sound.png" alt="" /><kbd>M</kbd>
+            </button>
+          </div>
+        </div>
+
+        <div id="radioLine" class="radio-line" hidden>
+          <img class="radio-portrait" src="vendor/console/ai-eye.png" alt="Нуль" />
+          <span id="radioText"></span>
+        </div>
+
+        <div id="interactPrompt" class="interact-prompt" hidden>
+          <kbd>E</kbd><span id="interactText">Взаимодействие</span>
+        </div>
+
+        <div class="hud-bl">
+          <div id="weaponRack" class="weapon-rack"></div>
+          <div class="ammo-box">
+            <div class="ammo-top">
+              <strong id="weaponName">ПМ-8 «Импульс»</strong>
+              <span id="reloadTag" hidden>ЗАРЯДКА...</span>
+            </div>
+            <div class="ammo-nums">
+              <span id="magVal">12</span><small>/</small><span id="resVal">∞</span>
+              <span class="ammo-div"></span>
+              <span class="equip-chip" id="chipGrenade" title="Граната [G]">
+                <kbd>G</kbd><img src="vendor/armory/grenade.png" alt="" /><b id="grenVal">3</b>
+              </span>
+              <span class="equip-chip" id="chipPsi" title="Пси-разряд [ПКМ / Q]">
+                <kbd>ПКМ</kbd><img src="vendor/armory/psi.png" alt="" /><b id="psiVal"></b>
+              </span>
+              <span class="equip-chip" id="chipDash" title="Рывок [Shift]">
+                <kbd>Shift</kbd><img src="vendor/console/boot.png" alt="" /><b id="dashVal"></b>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unified Riveted Touch Controls (shown automatically on coarse touch devices) -->
+        <div id="touchControls" class="touch-controls">
+          <div id="moveStick" class="stick">
+            <img class="stick-knob" src="vendor/console/thumb.png" alt="" draggable="false" />
+          </div>
+          <div class="touch-actions">
+            <button id="tUse" class="t-btn t-use" hidden aria-label="Взаимодействие">
+              <img src="vendor/console/ai-eye.png" alt="" />
+            </button>
+            <button id="tDash" class="t-btn" aria-label="Рывок">
+              <img src="vendor/console/boot.png" alt="" />
+            </button>
+            <button id="tGren" class="t-btn" aria-label="Граната">
+              <img src="vendor/armory/grenade.png" alt="" />
+              <span id="tGrenVal" class="t-badge">3</span>
+            </button>
+            <button id="tPsi" class="t-btn" aria-label="Пси-разряд">
+              <img src="vendor/armory/psi.png" alt="" />
+              <span id="tPsiVal" class="t-badge" hidden></span>
+            </button>
+            <button id="tSwap" class="t-btn t-swap active" aria-label="Смена оружия">
+              <img id="tSwapIco" src="vendor/ui/items/pistol.png" alt="" />
+            </button>
+            <button id="tFire" class="t-btn t-fire" aria-label="Огонь">
+              <img src="vendor/ui/icons/focus.png" alt="Огонь" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atmospheric Title Screen over live raycast-lit bunker airlock -->
+      <div id="titleOverlay" class="overlay">
+        <button id="btnTitleMute" class="tiny-btn on title-mute" title="Звук" aria-label="Звук">
+          <img id="titleMuteIco" class="snd-ico" src="vendor/ui/icons/sound.png" alt="" />
+        </button>
+        <div class="title-card">
+          <h1>ПСИ-ЗОНА<span>СЕКТОР-04</span></h1>
+          <p class="title-sub">
+            Запусти северный генератор, открой гермошлюз и зачисти Хранилище Пси-Ядра.
+          </p>
+          <button id="btnStart" class="cta-btn">В БОЙ</button>
+          <div class="controls-strip">
+            <span><kbd>WASD</kbd> Ходьба</span>
+            <span><kbd>ЛКМ</kbd> Огонь</span>
+            <span><kbd>1–5</kbd> Оружие</span>
+            <span><kbd>ПКМ</kbd> Пси-удар</span>
+            <span><kbd>G</kbd> Граната</span>
+            <span><kbd>Shift</kbd> Рывок</span>
+            <span><kbd>E</kbd> Терминал</span>
+            <span><kbd>F</kbd> Фонарик</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- End / Death Overlay -->
+      <div id="endOverlay" class="overlay" hidden>
+        <div class="title-card end-card">
+          <div id="endKicker" class="title-kicker">СИГНАЛ ПОТЕРЯН</div>
+          <h2 id="endTitle">НОСИТЕЛЬ УНИЧТОЖЕН</h2>
+          <p id="endDesc" class="title-sub"></p>
+          <div id="endStats" class="stats-grid"></div>
+          <button id="btnRestart" class="cta-btn">ЕЩЁ РАЗ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offline high-craft sprite & texture bundles -->
+    <script src="vendor/overhead/rigs.js"></script>
+    <script src="vendor/overhead/props.js"></script>
+    <script src="vendor/overhead/props25d-bundle.js"></script>
+    <script src="vendor/vfx/vfx-bundle.js"></script>
+    <script src="assets/tiles-bundle.js"></script>
+
+    <!-- Clean modular v2 engine -->
+    <script src="audio.js"></script>
+    <script src="lighting.js"></script>
+    <script src="map.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
