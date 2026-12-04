@@ -11,7 +11,7 @@
     <div id="gameWrap">
       <canvas id="gameCanvas"></canvas>
 
-      <!-- Tactile Painted Riveted Dieselpunk HUD -->
+      <!-- Tactile Painted Riveted Dieselpunk In-Game HUD -->
       <div id="hud" hidden>
         <div class="hud-tl">
           <div class="vitals-box">
@@ -30,20 +30,29 @@
               <div class="bar-track"><i id="madFill" class="bar-fill mad"></i></div>
               <b id="madVal">100</b>
             </div>
+            <div class="xp-row" title="Уровень модулей">
+              <span id="lvlBadge" class="lvl-badge">Ур.1</span>
+              <div class="xp-track"><i id="xpFill" class="xp-fill"></i></div>
+            </div>
           </div>
           <div id="missionPill" class="mission-pill">
-            <img class="mission-ico" src="vendor/overhead/objective-arrow.webp" alt="" />
-            <span id="missionText">Цель: северный генератор</span>
+            <img id="missionIco" class="mission-ico" src="vendor/overhead/objective-arrow.webp" alt="" />
+            <span id="missionText">Северный генератор</span>
           </div>
         </div>
 
-        <!-- Boss Health Bar (visible only inside Vault or LOS with Juggernaut) -->
+        <!-- Top-Center Boss Health Bar OR Wave/Combo Banner -->
         <div id="bossBar" class="boss-bar" hidden>
           <div class="boss-head">
-            <img src="vendor/console/foe-pin.png" alt="" />
-            <span>МЕХ-ДЖАГГЕРНАУТ</span>
+            <img id="bossIco" src="vendor/console/foe-pin.png" alt="" />
+            <span id="bossName">МЕХ-ДЖАГГЕРНАУТ</span>
           </div>
           <div class="boss-track"><i id="bossFill" class="boss-fill"></i></div>
+        </div>
+
+        <div id="comboBanner" class="combo-banner" hidden>
+          <span id="waveBadge" class="wave-badge" hidden>ВОЛНА 1</span>
+          <span id="comboPill" class="combo-pill" hidden>×2 КОМБО</span>
         </div>
 
         <div class="hud-tr">
@@ -53,16 +62,20 @@
               <img src="vendor/console/foe-pin.png" alt="" />
               <b id="killCount">0</b>
             </div>
+            <div class="loot-badge" title="Собрано кредитов за вылазку">
+              <img src="vendor/ui/items/scrap.png" alt="" />
+              <b id="runCredits">0</b>
+            </div>
           </div>
           <div class="mini-toggles">
             <button id="btnTorch" class="tiny-btn on" title="Фонарик [F]" aria-label="Фонарик">
-              <svg class="torch-svg" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9h9l4-3v12l-4-3H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z" fill="currentColor"/>
-                <path d="M19 8l3-1.8M19 12h3.5M19 16l3 1.8" stroke="#ffe599" stroke-width="2" stroke-linecap="round"/>
-              </svg><kbd>F</kbd>
+              <img id="torchIco" class="hud-art-ico" alt="" /><kbd>F</kbd>
             </button>
-            <button id="btnMute" class="tiny-btn on" title="Звук [M]" aria-label="Звук">
-              <img id="muteIco" class="snd-ico" src="vendor/ui/icons/sound.png" alt="" /><kbd>M</kbd>
+            <button id="btnMute" class="tiny-btn" title="Звук [M]" aria-label="Звук">
+              <img id="muteIco" class="hud-art-ico" alt="" /><kbd>M</kbd>
+            </button>
+            <button id="btnMenu" class="tiny-btn" title="Штаб [Esc]" aria-label="Штаб">
+              <img id="menuIco" class="hud-art-ico" alt="" /><kbd>Esc</kbd>
             </button>
           </div>
         </div>
@@ -90,23 +103,40 @@
                 <kbd>G</kbd><img src="vendor/armory/grenade.png" alt="" /><b id="grenVal">3</b>
               </span>
               <span class="equip-chip" id="chipPsi" title="Пси-разряд [ПКМ / Q]">
-                <kbd>ПКМ</kbd><img src="vendor/armory/psi.png" alt="" /><b id="psiVal"></b>
+                <kbd class="rmb-kbd" aria-label="ПКМ">
+                  <svg viewBox="0 0 16 20" class="rmb-svg" aria-hidden="true">
+                    <rect x="1.5" y="1" width="13" height="18" rx="6" fill="#0d1419" stroke="#e4c278" stroke-width="1.5" />
+                    <path d="M8 1.4 h0.4 a5.6 5.6 0 0 1 5.6 5.6 v2.4 H8 Z" fill="#67f7e6" />
+                    <line x1="8" y1="1.4" x2="8" y2="9.4" stroke="#e4c278" stroke-width="1.3" />
+                    <line x1="2" y1="9.4" x2="14" y2="9.4" stroke="#e4c278" stroke-width="1.3" />
+                  </svg>
+                </kbd><img src="vendor/armory/psi.png" alt="" /><b id="psiVal"></b>
               </span>
               <span class="equip-chip" id="chipDash" title="Рывок [Shift]">
                 <kbd>Shift</kbd><img src="vendor/console/boot.png" alt="" /><b id="dashVal"></b>
+              </span>
+              <span class="equip-chip" id="chipTurret" hidden title="Автотурель «Страж» [V]">
+                <kbd>V</kbd><img src="vendor/ui/items/anchor.png" alt="" /><b id="turretVal"></b>
               </span>
             </div>
           </div>
         </div>
 
-        <!-- Unified Riveted Touch Controls (shown automatically on coarse touch devices) -->
+        <!-- Unified Riveted Touch Controls (Phone Landscape 844x390+) -->
         <div id="touchControls" class="touch-controls">
           <div id="moveStick" class="stick">
             <img class="stick-knob" src="vendor/console/thumb.png" alt="" draggable="false" />
           </div>
+          <button id="tReload" class="t-btn t-reload" aria-label="Перезарядка">
+            <img id="mobReloadIco" alt="Перезарядка" />
+          </button>
           <div class="touch-actions">
             <button id="tUse" class="t-btn t-use" hidden aria-label="Взаимодействие">
               <img src="vendor/console/ai-eye.png" alt="" />
+            </button>
+            <button id="tTurret" class="t-btn" hidden aria-label="Автотурель">
+              <img src="vendor/ui/items/anchor.png" alt="" />
+              <span id="tTurretVal" class="t-badge" hidden></span>
             </button>
             <button id="tDash" class="t-btn" aria-label="Рывок">
               <img src="vendor/console/boot.png" alt="" />
@@ -121,46 +151,126 @@
             </button>
             <button id="tSwap" class="t-btn t-swap active" aria-label="Смена оружия">
               <img id="tSwapIco" src="vendor/ui/items/pistol.png" alt="" />
+              <span id="tSwapBadge" class="t-badge t-swap-badge">1</span>
             </button>
             <button id="tFire" class="t-btn t-fire" aria-label="Огонь">
-              <img src="vendor/ui/icons/focus.png" alt="Огонь" />
+              <img id="tFireIco" alt="Огонь" />
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Atmospheric Title Screen over live raycast-lit bunker airlock -->
+      <!-- Command Hub / Bunker Terminal Overlay (3 Tabs: Deploy · Armory · Contracts) -->
       <div id="titleOverlay" class="overlay">
-        <button id="btnTitleMute" class="tiny-btn on title-mute" title="Звук" aria-label="Звук">
-          <img id="titleMuteIco" class="snd-ico" src="vendor/ui/icons/sound.png" alt="" />
-        </button>
-        <div class="title-card">
-          <h1>ПСИ-ЗОНА<span>СЕКТОР-04</span></h1>
-          <p class="title-sub">
-            Запусти северный генератор, открой гермошлюз и зачисти Хранилище Пси-Ядра.
-          </p>
-          <button id="btnStart" class="cta-btn">В БОЙ</button>
-          <div class="controls-strip">
-            <span><kbd>WASD</kbd> Ходьба</span>
-            <span><kbd>ЛКМ</kbd> Огонь</span>
-            <span><kbd>1–5</kbd> Оружие</span>
-            <span><kbd>ПКМ</kbd> Пси-удар</span>
-            <span><kbd>G</kbd> Граната</span>
-            <span><kbd>Shift</kbd> Рывок</span>
-            <span><kbd>E</kbd> Терминал</span>
-            <span><kbd>F</kbd> Фонарик</span>
+        <div class="hub-card">
+          <div class="hub-header">
+            <div class="hub-brand">
+              <h1>ПСИ-ЗОНА</h1>
+            </div>
+            <div class="hub-tabs" role="tablist">
+              <button class="hub-tab active" data-tab="deploy">ВЫСАДКА</button>
+              <button class="hub-tab" data-tab="armory">ОРУЖЕЙНАЯ</button>
+              <button class="hub-tab" data-tab="contracts">
+                КОНТРАКТЫ<i id="contractDot" class="tab-dot" hidden></i>
+              </button>
+            </div>
+            <div class="hub-wallet">
+              <div class="wallet-strip">
+                <span class="w-pill" title="Кредиты">
+                  <img src="vendor/ui/items/scrap.png" alt="" /><b id="hubCredits">120</b>
+                </span>
+                <span class="w-sep"></span>
+                <span class="w-pill crystal" title="Пси-кристаллы">
+                  <img src="vendor/ui/items/shard.png" alt="" /><b id="hubCrystals">1</b>
+                </span>
+              </div>
+              <button id="btnTitleMute" class="tiny-btn title-mute" title="Звук" aria-label="Звук">
+                <img id="titleMuteIco" class="hud-art-ico" alt="" />
+              </button>
+              <div class="controls-wrap">
+                <button id="btnHelpToggle" class="tiny-btn title-mute help-btn" type="button" title="Справка и управление" aria-label="Справка">
+                  <img class="hud-art-ico" src="vendor/console/manual.png" alt="" />
+                </button>
+                <div id="controlsPop" class="controls-pop" hidden>
+                  <span><kbd>WASD</kbd> Ходьба</span>
+                  <span><kbd>ЛКМ</kbd> Огонь</span>
+                  <span><kbd>1–7</kbd> Оружие</span>
+                  <span><kbd>ПКМ</kbd> Пси-удар</span>
+                  <span><kbd>G</kbd> Граната</span>
+                  <span><kbd>Shift</kbd> Рывок</span>
+                  <span><kbd>V</kbd> Турель</span>
+                  <span><kbd>E</kbd>/<kbd>F</kbd> Шлюз·Свет</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 1: DEPLOY (Mode + Class + Threat + Launch) -->
+          <div id="tabDeploy" class="hub-pane">
+            <div class="section-label">РЕЖИМ</div>
+            <div id="modeGrid" class="mode-grid"></div>
+
+            <div class="deploy-split">
+              <div>
+                <div class="section-label">КЛАСС</div>
+                <div id="classGrid" class="class-grid"></div>
+              </div>
+              <div>
+                <div class="section-label">СЛОЖНОСТЬ</div>
+                <div id="diffGrid" class="diff-grid"></div>
+              </div>
+            </div>
+
+            <div class="hub-footer">
+              <button id="btnStart" class="cta-btn">В БОЙ</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: ARMORY & CYBER-LAB (Permanent Meta Upgrades & 7 Weapons) -->
+          <div id="tabArmory" class="hub-pane" hidden>
+            <div class="subtabs">
+              <button class="subtab active" data-sub="lab">ИМПЛАНТЫ</button>
+              <button class="subtab" data-sub="weapons">АРСЕНАЛ</button>
+              <button id="btnArmoryLaunch" class="subtab-cta" type="button">В БОЙ</button>
+            </div>
+            <div id="labGrid" class="upgrade-grid"></div>
+            <div id="weaponLabGrid" class="upgrade-grid" hidden></div>
+          </div>
+
+          <!-- TAB 3: CONTRACTS & CAREER RECORDS -->
+          <div id="tabContracts" class="hub-pane" hidden>
+            <div class="section-label">АКТИВНЫЕ КОНТРАКТЫ</div>
+            <div id="contractsList" class="contracts-list"></div>
+            <div class="section-label">ДОСЬЕ НОСИТЕЛЯ</div>
+            <div id="careerStats" class="career-strip"></div>
           </div>
         </div>
       </div>
 
-      <!-- End / Death Overlay -->
+      <!-- In-Run Roguelite Level-Up 3-Card Perk Selection Modal -->
+      <div id="levelUpOverlay" class="overlay" hidden>
+        <div class="lvlup-card">
+          <div class="lvlup-head">
+            <h2 id="lvlUpTitle">УРОВЕНЬ 2 — ВЫБЕРИ МОДУЛЬ</h2>
+          </div>
+          <div id="perkChoices" class="perk-grid"></div>
+          <div class="lvlup-foot">
+            <button id="btnReroll" class="reroll-btn">ОБНОВИТЬ МОДУЛИ (1)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End / Victory / Death Debrief Overlay -->
       <div id="endOverlay" class="overlay" hidden>
         <div class="title-card end-card">
           <div id="endKicker" class="title-kicker">СИГНАЛ ПОТЕРЯН</div>
           <h2 id="endTitle">НОСИТЕЛЬ УНИЧТОЖЕН</h2>
           <p id="endDesc" class="title-sub"></p>
           <div id="endStats" class="stats-grid"></div>
-          <button id="btnRestart" class="cta-btn">ЕЩЁ РАЗ</button>
+          <div class="end-actions">
+            <button id="btnToArmory" class="sec-btn">В ОРУЖЕЙНУЮ</button>
+            <button id="btnRestart" class="cta-btn">ЕЩЁ РАЗ</button>
+          </div>
         </div>
       </div>
     </div>
@@ -172,8 +282,10 @@
     <script src="vendor/vfx/vfx-bundle.js"></script>
     <script src="assets/tiles-bundle.js"></script>
 
-    <!-- Clean modular v2 engine -->
+    <!-- Clean modular v2.5 AAA engine -->
     <script src="audio.js"></script>
+    <script src="meta.js"></script>
+    <script src="perks.js"></script>
     <script src="lighting.js"></script>
     <script src="map.js"></script>
     <script src="game.js"></script>

@@ -66,6 +66,9 @@ const Lighting2D = (() => {
       const s = segments[i];
       if (Math.max(s.x1, s.x2) < minX || Math.min(s.x1, s.x2) > maxX) continue;
       if (Math.max(s.y1, s.y2) < minY || Math.min(s.y1, s.y2) > maxY) continue;
+      // Avoid self-occlusion when player brushes right next to a small prop/barrel/crate
+      const slen = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+      if (slen < 52 && Math.hypot((s.x1 + s.x2) * 0.5 - ox, (s.y1 + s.y2) * 0.5 - oy) < 34) continue;
       localSegs.push(s);
       pushCorner(s.x1, s.y1);
       pushCorner(s.x2, s.y2);
@@ -109,11 +112,11 @@ const Lighting2D = (() => {
 
     const { canvas: lc, ctx: lx, lw, lh } = ensureCanvas(viewW, viewH);
 
-    // 1. Base bunker ambient darkness (deep moody slate — preserves nearby silhouettes & wall detail!)
+    // 1. Base bunker ambient darkness (deep moody slate — preserves corner crates, barrels & corridor silhouettes!)
     lx.globalCompositeOperation = 'source-over';
-    const bR = Math.round((powerOn ? 40 : 26) * ambientBoost);
-    const bG = Math.round((powerOn ? 50 : 34) * ambientBoost);
-    const bB = Math.round((powerOn ? 60 : 44) * ambientBoost);
+    const bR = Math.round((powerOn ? 58 : 44) * ambientBoost);
+    const bG = Math.round((powerOn ? 68 : 53) * ambientBoost);
+    const bB = Math.round((powerOn ? 78 : 63) * ambientBoost);
     lx.fillStyle = `rgb(${bR}, ${bG}, ${bB})`;
     lx.fillRect(0, 0, lw, lh);
 
@@ -146,50 +149,32 @@ const Lighting2D = (() => {
     lx.arc(playerX, playerY, 205, 0, Math.PI * 2);
     lx.fill();
 
-    // Directional tactical flashlight beam (soft feathered outer penumbra + crisp inner core!)
+    // Directional tactical flashlight beam (smooth multi-band feathered Gaussian falloff — ZERO razor-cut triangle!)
     if (flashlightOn) {
-      const beamLen = 630;
-      const halfCone = 0.50;
+      const beamLen = 620;
       const bx = playerX + Math.cos(aimAngle) * 14;
       const by = playerY + Math.sin(aimAngle) * 14;
-
+      const bands = [
+        { ang: 0.72, len: beamLen * 1.02, a0: 0.16, a1: 0.07, rgb: '175, 205, 218' },
+        { ang: 0.56, len: beamLen * 0.98, a0: 0.24, a1: 0.11, rgb: '205, 224, 232' },
+        { ang: 0.42, len: beamLen * 0.94, a0: 0.34, a1: 0.16, rgb: '238, 240, 226' },
+        { ang: 0.28, len: beamLen * 0.88, a0: 0.44, a1: 0.22, rgb: '255, 246, 220' },
+        { ang: 0.15, len: beamLen * 0.80, a0: 0.48, a1: 0.24, rgb: '255, 252, 234' }
+      ];
       lx.save();
-      // Ultra-soft wide spill cone (prevents razor-cut triangle artifacts)
-      lx.beginPath();
-      lx.moveTo(bx, by);
-      lx.arc(bx, by, beamLen * 1.04, aimAngle - halfCone * 1.48, aimAngle + halfCone * 1.48);
-      lx.closePath();
-      const spillG = lx.createRadialGradient(bx, by, 14, bx, by, beamLen * 1.04);
-      spillG.addColorStop(0, 'rgba(210, 228, 236, 0.34)');
-      spillG.addColorStop(0.55, 'rgba(140, 174, 192, 0.16)');
-      spillG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      lx.fillStyle = spillG;
-      lx.fill();
-
-      // Main penumbra cone
-      lx.beginPath();
-      lx.moveTo(bx, by);
-      lx.arc(bx, by, beamLen, aimAngle - halfCone * 1.15, aimAngle + halfCone * 1.15);
-      lx.closePath();
-      const outerG = lx.createRadialGradient(bx, by, 14, bx, by, beamLen);
-      outerG.addColorStop(0, 'rgba(255, 246, 222, 0.88)');
-      outerG.addColorStop(0.42, 'rgba(225, 238, 244, 0.54)');
-      outerG.addColorStop(0.8, 'rgba(142, 182, 198, 0.22)');
-      outerG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      lx.fillStyle = outerG;
-      lx.fill();
-
-      // Hot inner core cone
-      lx.beginPath();
-      lx.moveTo(bx, by);
-      lx.arc(bx, by, beamLen * 0.86, aimAngle - halfCone * 0.62, aimAngle + halfCone * 0.62);
-      lx.closePath();
-      const coreG = lx.createRadialGradient(bx, by, 10, bx, by, beamLen * 0.86);
-      coreG.addColorStop(0, 'rgba(255, 252, 236, 0.98)');
-      coreG.addColorStop(0.52, 'rgba(248, 238, 212, 0.66)');
-      coreG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      lx.fillStyle = coreG;
-      lx.fill();
+      for (let i = 0; i < bands.length; i++) {
+        const b = bands[i];
+        lx.beginPath();
+        lx.moveTo(bx, by);
+        lx.arc(bx, by, b.len, aimAngle - b.ang, aimAngle + b.ang);
+        lx.closePath();
+        const g = lx.createRadialGradient(bx, by, 14, bx, by, b.len);
+        g.addColorStop(0, `rgba(${b.rgb}, ${b.a0})`);
+        g.addColorStop(0.5, `rgba(${b.rgb}, ${b.a1})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        lx.fillStyle = g;
+        lx.fill();
+      }
       lx.restore();
     }
 
@@ -213,6 +198,7 @@ const Lighting2D = (() => {
     lx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < lights.length; i++) {
       const L = lights[i];
+      if (!Number.isFinite(L.x) || !Number.isFinite(L.y) || !Number.isFinite(L.r) || L.r <= 0) continue;
       if (
         L.x + L.r < camX - 60 ||
         L.x - L.r > camX + viewW + 60 ||
@@ -249,7 +235,7 @@ const Lighting2D = (() => {
     mainCtx.drawImage(lc, 0, 0, viewW, viewH);
     mainCtx.restore();
 
-    // 5. Subtle additive volumetric flashlight dust cone (makes beam slice visibly through dusty air!)
+    // 5. Multi-layer feathered volumetric flashlight dust beam clipped to real-time wall/barrel/crate shadows!
     if (flashlightOn) {
       mainCtx.save();
       mainCtx.translate(-camX, -camY);
@@ -264,17 +250,26 @@ const Lighting2D = (() => {
       mainCtx.globalCompositeOperation = 'lighter';
       const bx = playerX + Math.cos(aimAngle) * 18;
       const by = playerY + Math.sin(aimAngle) * 18;
-      const beamLen = 540;
-      mainCtx.beginPath();
-      mainCtx.moveTo(bx, by);
-      mainCtx.arc(bx, by, beamLen, aimAngle - 0.38, aimAngle + 0.38);
-      mainCtx.closePath();
-      const fogG = mainCtx.createRadialGradient(bx, by, 10, bx, by, beamLen);
-      fogG.addColorStop(0, 'rgba(215, 240, 245, 0.14)');
-      fogG.addColorStop(0.45, 'rgba(165, 210, 224, 0.065)');
-      fogG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      mainCtx.fillStyle = fogG;
-      mainCtx.fill();
+      const beamLen = 520;
+      const dustBands = [
+        { ang: 0.48, a0: 0.026, a1: 0.010 },
+        { ang: 0.34, a0: 0.032, a1: 0.014 },
+        { ang: 0.22, a0: 0.036, a1: 0.016 },
+        { ang: 0.12, a0: 0.034, a1: 0.014 }
+      ];
+      for (let i = 0; i < dustBands.length; i++) {
+        const db = dustBands[i];
+        mainCtx.beginPath();
+        mainCtx.moveTo(bx, by);
+        mainCtx.arc(bx, by, beamLen, aimAngle - db.ang, aimAngle + db.ang);
+        mainCtx.closePath();
+        const fogG = mainCtx.createRadialGradient(bx, by, 10, bx, by, beamLen);
+        fogG.addColorStop(0, `rgba(218, 240, 246, ${db.a0})`);
+        fogG.addColorStop(0.5, `rgba(170, 212, 224, ${db.a1})`);
+        fogG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        mainCtx.fillStyle = fogG;
+        mainCtx.fill();
+      }
       mainCtx.restore();
     }
 
